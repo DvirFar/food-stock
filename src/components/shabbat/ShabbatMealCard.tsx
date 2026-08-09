@@ -24,6 +24,8 @@ interface ShabbatMealCardProps {
   onReorderSections: (sectionIds: string[]) => Promise<void>;
   onReorderRecipes: (sectionId: string, recipeEntryIds: string[]) => Promise<void>;
   onPreview?: () => void;
+  /** Single-list mode: no meal parts, recipes are added directly */
+  flat?: boolean;
 }
 
 export const ShabbatMealCard = ({
@@ -39,6 +41,7 @@ export const ShabbatMealCard = ({
   onReorderSections,
   onReorderRecipes,
   onPreview,
+  flat = false,
 }: ShabbatMealCardProps) => {
   const [viewRecipe, setViewRecipe] = useState<Recipe | null>(null);
   const [showAddSection, setShowAddSection] = useState(false);
@@ -141,6 +144,146 @@ export const ShabbatMealCard = ({
 
   const hasRecipes = sections.some(s => s.recipes.length > 0);
 
+  const renderRecipeRow = (section: ShabbatPlanSection, sr: ShabbatPlanSection['recipes'][number]) => (
+    <div
+      key={sr.id}
+      className={cn(
+        'flex items-center gap-1.5 bg-muted/50 rounded-md px-2 py-1.5 text-xs transition-colors',
+        dragRecipe?.id === sr.id && 'opacity-50',
+        overRecipeId === sr.id && dragRecipe?.id !== sr.id && 'ring-1 ring-primary'
+      )}
+      onDragOver={(e) => { if (dragRecipe) { e.preventDefault(); e.stopPropagation(); setOverRecipeId(sr.id); } }}
+      onDragLeave={() => setOverRecipeId(prev => (prev === sr.id ? null : prev))}
+      onDrop={(e) => { if (dragRecipe) { e.preventDefault(); e.stopPropagation(); handleRecipeDrop(section.id, sr.id); } }}
+    >
+      <span
+        draggable
+        onDragStart={(e) => { e.stopPropagation(); setDragRecipe({ sectionId: section.id, id: sr.id }); }}
+        onDragEnd={() => { setDragRecipe(null); setOverRecipeId(null); }}
+        className="cursor-grab active:cursor-grabbing text-muted-foreground shrink-0"
+        title="גרור לשינוי סדר"
+      >
+        <GripVertical className="h-3 w-3" />
+      </span>
+      <Checkbox
+        checked={sr.is_done}
+        onCheckedChange={(checked) => onUpdateRecipe(sr.id, { is_done: !!checked })}
+        className="h-3.5 w-3.5"
+      />
+      <ChefHat className="h-3 w-3 text-muted-foreground shrink-0" />
+      {sr.recipe ? (
+        <button
+          type="button"
+          onClick={() => setViewRecipe(sr.recipe as Recipe)}
+          className={cn(
+            'flex-1 truncate text-right hover:underline',
+            sr.is_done && 'line-through text-muted-foreground'
+          )}
+        >
+          {sr.recipe.name}
+        </button>
+      ) : (
+        <span className={`flex-1 truncate ${sr.is_done ? 'line-through text-muted-foreground' : ''}`}>
+          {sr.custom_name || 'מתכון לא נמצא'}
+        </span>
+      )}
+      <div className="flex items-center gap-1 shrink-0">
+        <User className="h-3 w-3 text-muted-foreground" />
+        <Input
+          defaultValue={sr.assigned_to}
+          onBlur={(e) => {
+            const v = e.target.value.trim();
+            if (v !== sr.assigned_to) onUpdateRecipe(sr.id, { assigned_to: v });
+          }}
+          placeholder="מי?"
+          className="h-6 w-16 text-xs px-1.5"
+        />
+      </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-5 w-5 shrink-0"
+        onClick={() => onRemoveRecipe(sr.id)}
+      >
+        <X className="h-3 w-3" />
+      </Button>
+    </div>
+  );
+
+  const renderAddRecipe = (sectionId: string) => (
+    <div className="flex gap-1.5 mt-1" ref={recipeDropdownRef}>
+      <div className="relative flex-1">
+        <Input
+          placeholder="חפש מתכון או כתוב טקסט חופשי..."
+          value={recipeSearch}
+          onChange={(e) => {
+            setRecipeSearch(e.target.value);
+            setRecipeDropdownOpen(true);
+            if (selectedRecipeId && e.target.value !== (selectedRecipe?.name || '')) {
+              setSelectedRecipeId('');
+            }
+          }}
+          onFocus={() => setRecipeDropdownOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') { e.preventDefault(); handleAddRecipe(sectionId); }
+            if (e.key === 'Escape') { setAddRecipeForSection(null); setSelectedRecipeId(''); setRecipeSearch(''); }
+          }}
+          className="h-8 text-xs pe-8"
+          autoFocus
+        />
+        <ChevronDown
+          className="absolute end-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground cursor-pointer"
+          onClick={() => setRecipeDropdownOpen(!recipeDropdownOpen)}
+        />
+        {recipeDropdownOpen && (
+          <div className="absolute z-50 mt-1 w-full rounded-md border bg-popover shadow-lg">
+            <ScrollArea className="max-h-48">
+              {filteredRecipes.length === 0 ? (
+                <div className="p-3 text-xs text-muted-foreground text-center">
+                  {recipeSearch.trim()
+                    ? `לא נמצאו מתכונים — יתווסף כטקסט חופשי: "${recipeSearch.trim()}"`
+                    : 'לא נמצאו מתכונים'}
+                </div>
+              ) : (
+                <div className="py-1">
+                  {filteredRecipes.map(recipe => (
+                    <button
+                      key={recipe.id}
+                      type="button"
+                      className={cn(
+                        'flex w-full items-center justify-between px-3 py-2 text-xs hover:bg-accent hover:text-accent-foreground transition-colors',
+                        selectedRecipeId === recipe.id && 'bg-accent/50'
+                      )}
+                      onClick={() => handleRecipeSelect(recipe)}
+                    >
+                      <span className="flex items-center gap-2">
+                        {selectedRecipeId === recipe.id && <Check className="h-3 w-3" />}
+                        <span>{recipe.name}</span>
+                      </span>
+                      {recipe.tags.length > 0 && (
+                        <span className="text-xs text-muted-foreground truncate max-w-[50%]">
+                          {recipe.tags.join(', ')}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </ScrollArea>
+          </div>
+        )}
+      </div>
+      <Button size="sm" className="h-8 text-xs" onClick={() => handleAddRecipe(sectionId)} disabled={!selectedRecipeId && !recipeSearch.trim()}>
+        הוסף
+      </Button>
+      <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setAddRecipeForSection(null); setSelectedRecipeId(''); setRecipeSearch(''); }}>
+        ביטול
+      </Button>
+    </div>
+  );
+
+  const flatSection = flat ? sections[0] : undefined;
+
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -158,6 +301,33 @@ export const ShabbatMealCard = ({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
+        {flat ? (
+          <>
+            {sections.every(s => s.recipes.length === 0) ? (
+              <p className="text-xs text-muted-foreground py-1">אין מתכונים</p>
+            ) : (
+              <div className="space-y-1">
+                {sections.flatMap(section => section.recipes.map(sr => renderRecipeRow(section, sr)))}
+              </div>
+            )}
+
+            {flatSection && addRecipeForSection === flatSection.id ? (
+              renderAddRecipe(flatSection.id)
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full h-8 text-xs"
+                disabled={!flatSection}
+                onClick={() => { if (flatSection) { setAddRecipeForSection(flatSection.id); setSelectedRecipeId(''); } }}
+              >
+                <Plus className="h-3 w-3 me-1" />
+                הוסף מתכון
+              </Button>
+            )}
+          </>
+        ) : (
+          <>
         {sections.map(section => (
           <div
             key={section.id}
@@ -221,145 +391,11 @@ export const ShabbatMealCard = ({
               <p className="text-xs text-muted-foreground py-1">אין מתכונים</p>
             ) : (
               <div className="space-y-1">
-                {section.recipes.map(sr => (
-                  <div
-                    key={sr.id}
-                    className={cn(
-                      'flex items-center gap-1.5 bg-muted/50 rounded-md px-2 py-1.5 text-xs transition-colors',
-                      dragRecipe?.id === sr.id && 'opacity-50',
-                      overRecipeId === sr.id && dragRecipe?.id !== sr.id && 'ring-1 ring-primary'
-                    )}
-                    onDragOver={(e) => { if (dragRecipe) { e.preventDefault(); e.stopPropagation(); setOverRecipeId(sr.id); } }}
-                    onDragLeave={() => setOverRecipeId(prev => (prev === sr.id ? null : prev))}
-                    onDrop={(e) => { if (dragRecipe) { e.preventDefault(); e.stopPropagation(); handleRecipeDrop(section.id, sr.id); } }}
-                  >
-                    <span
-                      draggable
-                      onDragStart={(e) => { e.stopPropagation(); setDragRecipe({ sectionId: section.id, id: sr.id }); }}
-                      onDragEnd={() => { setDragRecipe(null); setOverRecipeId(null); }}
-                      className="cursor-grab active:cursor-grabbing text-muted-foreground shrink-0"
-                      title="גרור לשינוי סדר"
-                    >
-                      <GripVertical className="h-3 w-3" />
-                    </span>
-                    <Checkbox
-                      checked={sr.is_done}
-                      onCheckedChange={(checked) => onUpdateRecipe(sr.id, { is_done: !!checked })}
-                      className="h-3.5 w-3.5"
-                    />
-                    <ChefHat className="h-3 w-3 text-muted-foreground shrink-0" />
-                    {sr.recipe ? (
-                      <button
-                        type="button"
-                        onClick={() => setViewRecipe(sr.recipe as Recipe)}
-                        className={cn(
-                          'flex-1 truncate text-right hover:underline',
-                          sr.is_done && 'line-through text-muted-foreground'
-                        )}
-                      >
-                        {sr.recipe.name}
-                      </button>
-                    ) : (
-                      <span className={`flex-1 truncate ${sr.is_done ? 'line-through text-muted-foreground' : ''}`}>
-                        {sr.custom_name || 'מתכון לא נמצא'}
-                      </span>
-                    )}
-                    <div className="flex items-center gap-1 shrink-0">
-                      <User className="h-3 w-3 text-muted-foreground" />
-                      <Input
-                        defaultValue={sr.assigned_to}
-                        onBlur={(e) => {
-                          const v = e.target.value.trim();
-                          if (v !== sr.assigned_to) onUpdateRecipe(sr.id, { assigned_to: v });
-                        }}
-                        placeholder="מי?"
-                        className="h-6 w-16 text-xs px-1.5"
-                      />
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-5 w-5 shrink-0"
-                      onClick={() => onRemoveRecipe(sr.id)}
-                    >
-                      <X className="h-3 w-3" />
-                    </Button>
-                  </div>
-                ))}
+                {section.recipes.map(sr => renderRecipeRow(section, sr))}
               </div>
             )}
 
-            {addRecipeForSection === section.id && (
-              <div className="flex gap-1.5 mt-1" ref={recipeDropdownRef}>
-                <div className="relative flex-1">
-                  <Input
-                    placeholder="חפש מתכון או כתוב טקסט חופשי..."
-                    value={recipeSearch}
-                    onChange={(e) => {
-                      setRecipeSearch(e.target.value);
-                      setRecipeDropdownOpen(true);
-                      if (selectedRecipeId && e.target.value !== (selectedRecipe?.name || '')) {
-                        setSelectedRecipeId('');
-                      }
-                    }}
-                    onFocus={() => setRecipeDropdownOpen(true)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') { e.preventDefault(); handleAddRecipe(section.id); }
-                      if (e.key === 'Escape') { setAddRecipeForSection(null); setSelectedRecipeId(''); setRecipeSearch(''); }
-                    }}
-                    className="h-8 text-xs pe-8"
-                    autoFocus
-                  />
-                  <ChevronDown
-                    className="absolute end-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground cursor-pointer"
-                    onClick={() => setRecipeDropdownOpen(!recipeDropdownOpen)}
-                  />
-                  {recipeDropdownOpen && (
-                    <div className="absolute z-50 mt-1 w-full rounded-md border bg-popover shadow-lg">
-                      <ScrollArea className="max-h-48">
-                        {filteredRecipes.length === 0 ? (
-                          <div className="p-3 text-xs text-muted-foreground text-center">
-                            {recipeSearch.trim()
-                              ? `לא נמצאו מתכונים — יתווסף כטקסט חופשי: "${recipeSearch.trim()}"`
-                              : 'לא נמצאו מתכונים'}
-                          </div>
-                        ) : (
-                          <div className="py-1">
-                            {filteredRecipes.map(recipe => (
-                              <button
-                                key={recipe.id}
-                                type="button"
-                                className={cn(
-                                  'flex w-full items-center justify-between px-3 py-2 text-xs hover:bg-accent hover:text-accent-foreground transition-colors',
-                                  selectedRecipeId === recipe.id && 'bg-accent/50'
-                                )}
-                                onClick={() => handleRecipeSelect(recipe)}
-                              >
-                                <span className="flex items-center gap-2">
-                                  {selectedRecipeId === recipe.id && <Check className="h-3 w-3" />}
-                                  <span>{recipe.name}</span>
-                                </span>
-                                {recipe.tags.length > 0 && (
-                                  <span className="text-xs text-muted-foreground truncate max-w-[50%]">
-                                    {recipe.tags.join(', ')}
-                                  </span>
-                                )}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </ScrollArea>
-                    </div>
-                  )}
-                </div>
-                <Button size="sm" className="h-8 text-xs" onClick={() => handleAddRecipe(section.id)} disabled={!selectedRecipeId && !recipeSearch.trim()}>
-                  הוסף
-                </Button>
-                <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setAddRecipeForSection(null); setSelectedRecipeId(''); setRecipeSearch(''); }}>
-                  ביטול
-                </Button>
-              </div>
-            )}
+            {addRecipeForSection === section.id && renderAddRecipe(section.id)}
           </div>
         ))}
 
@@ -394,8 +430,11 @@ export const ShabbatMealCard = ({
             הוסף חלק
           </Button>
         )}
+          </>
+        )}
       </CardContent>
       <RecipeViewDialog recipe={viewRecipe} open={!!viewRecipe} onOpenChange={(o) => !o && setViewRecipe(null)} />
     </Card>
   );
 };
+
