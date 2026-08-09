@@ -41,6 +41,7 @@ export const ShabbatMealCard = ({
   onReorderSections,
   onReorderRecipes,
   onPreview,
+  flat = false,
 }: ShabbatMealCardProps) => {
   const [viewRecipe, setViewRecipe] = useState<Recipe | null>(null);
   const [showAddSection, setShowAddSection] = useState(false);
