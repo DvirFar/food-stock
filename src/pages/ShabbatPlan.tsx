@@ -63,6 +63,15 @@ const ShabbatPlan = () => {
   useEffect(() => { loadData(currentFriday); }, [currentFriday, loadData]);
   useEffect(() => { return () => { Object.values(dishTimers).forEach(clearTimeout); }; }, [dishTimers]);
 
+  // "סעודה שלישית" is a single flat list — make sure it always has one container section
+  useEffect(() => {
+    if (loading || !planId || seudahShlishitSections.length > 0) return;
+    shabbatPlanService
+      .addSection(planId, 'seudah_shlishit', 'סעודה שלישית', 0)
+      .then(() => loadData(currentFriday))
+      .catch(() => {});
+  }, [loading, planId, seudahShlishitSections.length, currentFriday, loadData]);
+
   const navigateWeek = (direction: number) => {
     const d = new Date(currentFriday + 'T00:00:00');
     d.setDate(d.getDate() + direction * 7);
