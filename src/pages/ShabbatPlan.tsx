@@ -310,6 +310,7 @@ const ShabbatPlan = () => {
           />
           <ShabbatMealCard
             title="סעודה שלישית"
+            flat
             sections={seudahShlishitSections}
             allRecipes={allRecipes}
             products={products}
