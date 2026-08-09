@@ -24,6 +24,8 @@ interface ShabbatMealCardProps {
   onReorderSections: (sectionIds: string[]) => Promise<void>;
   onReorderRecipes: (sectionId: string, recipeEntryIds: string[]) => Promise<void>;
   onPreview?: () => void;
+  /** Single-list mode: no meal parts, recipes are added directly */
+  flat?: boolean;
 }
 
 export const ShabbatMealCard = ({
