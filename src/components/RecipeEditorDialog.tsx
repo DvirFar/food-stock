@@ -307,7 +307,7 @@ export const RecipeEditorDialog = ({
                 <Input
                   type="number"
                   min={0}
-                  step="0.1"
+                  step="0.01"
                   value={ing.quantity ?? ''}
                   onChange={(e) => {
                     const raw = e.target.value;
