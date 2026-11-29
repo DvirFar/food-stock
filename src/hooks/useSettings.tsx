@@ -21,7 +21,6 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
 
   const fetchSettings = useCallback(async () => {
     try {
-      setLoading(true);
       let [cats, locs, tags] = await Promise.all([
         settingsService.getCategories(),
         settingsService.getLocations(),

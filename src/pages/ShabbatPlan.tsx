@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronRight, ChevronLeft, CalendarDays } from 'lucide-react';
 import { shabbatPlanService, ShabbatPlanSection } from '@/services/shabbatPlanService';
@@ -30,8 +30,10 @@ const ShabbatPlan = () => {
   const saturdaySections = useMemo(() => sections.filter(s => s.slot === 'saturday'), [sections]);
   const seudahShlishitSections = useMemo(() => sections.filter(s => s.slot === 'seudah_shlishit'), [sections]);
 
+  const loadedFridayRef = useRef<string | null>(null);
   const loadData = useCallback(async (friday: string) => {
-    setLoading(true);
+    // Only show the full-page spinner when switching weeks; refreshes after edits are silent
+    if (loadedFridayRef.current !== friday) setLoading(true);
     try {
       const [plan, recipesData, productsData] = await Promise.all([
         shabbatPlanService.getOrCreatePlan(friday),
@@ -52,6 +54,7 @@ const ShabbatPlan = () => {
       const dishMap: Record<string, string> = {};
       dishes.forEach(d => { dishMap[`${d.round}-${d.sink}`] = d.person; });
       setDishAssignments(dishMap);
+      loadedFridayRef.current = friday;
     } catch (e) {
       console.error('Failed to load shabbat plan:', e);
       toast.error('שגיאה בטעינת תכנון שבת');

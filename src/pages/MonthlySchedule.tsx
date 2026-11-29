@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,12 +42,15 @@ const MonthlySchedule = () => {
     return map;
   }, [events]);
 
+  const loadedMonthRef = useRef<string | null>(null);
   const loadEvents = useCallback(async () => {
     if (cells.length === 0) return;
-    setLoading(true);
+    const key = `${hebrewYear}-${hebrewMonth}`;
+    if (loadedMonthRef.current !== key) setLoading(true);
     try {
       const data = await monthlyCalendarService.getEventsForRange(cells[0].dateStr, cells[cells.length - 1].dateStr);
       setEvents(data);
+      loadedMonthRef.current = key;
     } catch (e) {
       console.error(e);
       toast.error('שגיאה בטעינת אירועים');

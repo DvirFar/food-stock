@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -40,8 +40,10 @@ const WeeklyMealPlan = () => {
   // Preview state
   const [previewSlot, setPreviewSlot] = useState<{ day: number; mealType: 'lunch' | 'dinner'; title: string } | null>(null);
 
+  const loadedWeekRef = useRef<string | null>(null);
   const loadWeek = useCallback(async (weekStart: string) => {
-    setLoading(true);
+    // Only show the full-page spinner when switching weeks; refreshes after edits are silent
+    if (loadedWeekRef.current !== weekStart) setLoading(true);
     try {
       const [plan, recipesData, productsData] = await Promise.all([
         weeklyPlanService.getOrCreatePlan(weekStart),
@@ -59,6 +61,7 @@ const WeeklyMealPlan = () => {
       setSlotRecipes(slotRecipesData);
       setNotes(notesData);
       setPendingNotes({});
+      loadedWeekRef.current = weekStart;
     } catch (e) {
       console.error('Failed to load weekly plan:', e);
       toast.error('שגיאה בטעינת תכנון שבועי');

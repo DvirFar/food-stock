@@ -91,8 +91,9 @@ export const ShabbatDefaultsSettings = () => {
   const [newSectionName, setNewSectionName] = useState('');
   const [addRecipeFor, setAddRecipeFor] = useState<string | null>(null);
 
+  const loadedOnceRef = useRef(false);
   const load = useCallback(async () => {
-    setLoading(true);
+    if (!loadedOnceRef.current) setLoading(true);
     try {
       const [secs, recs] = await Promise.all([
         shabbatPlanService.getDefaultSections(),
@@ -100,6 +101,7 @@ export const ShabbatDefaultsSettings = () => {
       ]);
       setSections(secs);
       setRecipes(recs);
+      loadedOnceRef.current = true;
     } catch (e) {
       console.error(e);
       toast.error('שגיאה בטעינת ברירות המחדל');
