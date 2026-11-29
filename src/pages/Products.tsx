@@ -101,22 +101,23 @@ const Products = () => {
   };
 
   const handleQuantityChange = async (id: string, newQuantity: number) => {
+    const snapshot = products;
+    setProducts(prev => prev.map(p => p.id === id ? { ...p, quantity: newQuantity } : p));
     try {
       await productService.updateQuantity(id, newQuantity);
-      setProducts(prev => 
-        prev.map(p => p.id === id ? { ...p, quantity: newQuantity } : p)
-      );
     } catch (error) {
       toast.error('שגיאה בעדכון כמות');
     }
   };
 
   const handleDelete = async (id: string) => {
+    const snapshot = products;
+    setProducts(prev => prev.filter(p => p.id !== id));
     try {
       await productService.delete(id);
-      setProducts(prev => prev.filter(p => p.id !== id));
       toast.success('המוצר הוסר');
     } catch (error) {
+      setProducts(snapshot);
       toast.error('שגיאה במחיקת מוצר');
     }
   };

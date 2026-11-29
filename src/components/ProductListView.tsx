@@ -63,11 +63,8 @@ export const ProductListView = ({
 
   const bulkUpdateCategory = async (category: string) => {
     try {
-      const updated: Product[] = [];
-      for (const p of selectedProducts) {
-        const result = await productService.update(p.id, { category });
-        if (result) updated.push(result);
-      }
+      const results = await Promise.all(selectedProducts.map(p => productService.update(p.id, { category })));
+      const updated = results.filter(Boolean) as Product[];
       onProductsUpdated(updated);
       toast.success(`עודכנה קטגוריה ל-${selectedProducts.length} מוצרים`);
       setSelectedIds(new Set());
@@ -78,11 +75,8 @@ export const ProductListView = ({
 
   const bulkUpdateLocation = async (location: string) => {
     try {
-      const updated: Product[] = [];
-      for (const p of selectedProducts) {
-        const result = await productService.update(p.id, { location });
-        if (result) updated.push(result);
-      }
+      const results = await Promise.all(selectedProducts.map(p => productService.update(p.id, { location })));
+      const updated = results.filter(Boolean) as Product[];
       onProductsUpdated(updated);
       toast.success(`עודכן מיקום ל-${selectedProducts.length} מוצרים`);
       setSelectedIds(new Set());
@@ -93,14 +87,12 @@ export const ProductListView = ({
 
   const bulkAddTag = async (tag: string) => {
     try {
-      const updated: Product[] = [];
-      for (const p of selectedProducts) {
-        const currentTags = p.tags || [];
-        if (!currentTags.includes(tag)) {
-          const result = await productService.update(p.id, { tags: [...currentTags, tag] });
-          if (result) updated.push(result);
-        }
-      }
+      const results = await Promise.all(
+        selectedProducts
+          .filter(p => !(p.tags || []).includes(tag))
+          .map(p => productService.update(p.id, { tags: [...(p.tags || []), tag] }))
+      );
+      const updated = results.filter(Boolean) as Product[];
       onProductsUpdated(updated);
       toast.success(`נוסף תג "${tag}" ל-${selectedProducts.length} מוצרים`);
       setSelectedIds(new Set());

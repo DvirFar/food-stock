@@ -98,11 +98,12 @@ const Meals = () => {
   };
 
   const handleDeleteSection = async (sectionId: string) => {
+    setMeals(prev => prev.map(m => ({ ...m, sections: m.sections.filter(s => s.id !== sectionId) })));
     try {
       await mealService.deleteSection(sectionId);
-      await loadData();
     } catch (e) {
       toast.error('שגיאה במחיקת חלק');
+      loadData();
     }
   };
 
@@ -122,11 +123,12 @@ const Meals = () => {
   };
 
   const handleRemoveRecipe = async (recipeEntryId: string) => {
+    setMeals(prev => prev.map(m => ({ ...m, sections: m.sections.map(s => ({ ...s, recipes: s.recipes.filter((r: any) => r.id !== recipeEntryId) })) })));
     try {
       await mealService.removeRecipeFromSection(recipeEntryId);
-      await loadData();
     } catch (e) {
       toast.error('שגיאה בהסרת מתכון');
+      loadData();
     }
   };
 

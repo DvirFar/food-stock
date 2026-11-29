@@ -88,17 +88,19 @@ const MonthlySchedule = () => {
   };
 
   const handleUpdateEvent = async (id: string, updates: { description?: string; time_display?: string | null }) => {
+    const snapshot = events;
+    setEvents(prev => prev.map(e => e.id === id ? { ...e, ...updates, updated_at: new Date().toISOString() } : e));
     try {
       await monthlyCalendarService.updateEvent(id, updates);
-      setEvents(prev => prev.map(e => e.id === id ? { ...e, ...updates, updated_at: new Date().toISOString() } : e));
-    } catch { toast.error('שגיאה בעדכון אירוע'); }
+    } catch { toast.error('שגיאה בעדכון אירוע'); setEvents(snapshot); }
   };
 
   const handleDeleteEvent = async (id: string) => {
+    const snapshot = events;
+    setEvents(prev => prev.filter(e => e.id !== id));
     try {
       await monthlyCalendarService.deleteEvent(id);
-      setEvents(prev => prev.filter(e => e.id !== id));
-    } catch { toast.error('שגיאה במחיקת אירוע'); }
+    } catch { toast.error('שגיאה במחיקת אירוע'); setEvents(snapshot); }
   };
 
   const dayEvents = selectedDay ? (eventsByDate[selectedDay.dateStr] || []) : [];

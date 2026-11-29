@@ -131,10 +131,10 @@ export const ShabbatDefaultsSettings = () => {
   };
 
   const handleDeleteSection = async (id: string) => {
+    setSections(prev => prev.filter(s => s.id !== id));
     try {
       await shabbatPlanService.deleteDefaultSection(id);
-      await load();
-    } catch { toast.error('שגיאה במחיקת חלק'); }
+    } catch { toast.error('שגיאה במחיקת חלק'); await load(); }
   };
 
   const handleAddRecipe = async (section: ShabbatDefaultSection, recipe: Recipe) => {
@@ -148,10 +148,10 @@ export const ShabbatDefaultsSettings = () => {
   };
 
   const handleRemoveRecipe = async (id: string) => {
+    setSections(prev => prev.map(s => ({ ...s, recipes: s.recipes.filter((r: any) => r.id !== id) })));
     try {
       await shabbatPlanService.removeDefaultRecipe(id);
-      await load();
-    } catch { toast.error('שגיאה בהסרת מתכון'); }
+    } catch { toast.error('שגיאה בהסרת מתכון'); await load(); }
   };
 
   const {
