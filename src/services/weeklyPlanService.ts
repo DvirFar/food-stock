@@ -110,10 +110,10 @@ class WeeklyPlanService {
     return (data || []) as WeeklySlotRecipe[];
   }
 
-  async addSlotRecipe(planId: string, dayOfWeek: number, mealType: 'lunch' | 'dinner', recipeId: string, sortOrder: number): Promise<void> {
+  async addSlotRecipe(planId: string, dayOfWeek: number, mealType: 'lunch' | 'dinner', recipeId: string, sortOrder: number, id?: string): Promise<void> {
     const { error } = await supabase
       .from('weekly_slot_recipes')
-      .insert({ plan_id: planId, day_of_week: dayOfWeek, meal_type: mealType, recipe_id: recipeId, sort_order: sortOrder } as any);
+      .insert({ ...(id ? { id } : {}), plan_id: planId, day_of_week: dayOfWeek, meal_type: mealType, recipe_id: recipeId, sort_order: sortOrder } as any);
     if (error) throw error;
   }
 

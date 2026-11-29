@@ -83,31 +83,53 @@ const ShabbatPlan = () => {
 
   const handleAddSection = async (slot: string, name: string, sortOrder: number) => {
     if (!planId) return;
+    const id = crypto.randomUUID();
+    const newSection: ShabbatPlanSection = { id, plan_id: planId, slot: slot as ShabbatPlanSection['slot'], name, sort_order: sortOrder, created_at: new Date().toISOString(), recipes: [] };
+    setSections(prev => [...prev, newSection]);
     try {
-      await shabbatPlanService.addSection(planId, slot, name, sortOrder);
-      await loadData(currentFriday);
-    } catch { toast.error('שגיאה בהוספת חלק'); }
+      await shabbatPlanService.addSection(planId, slot, name, sortOrder, id);
+    } catch {
+      toast.error('שגיאה בהוספת חלק');
+      setSections(prev => prev.filter(s => s.id !== id));
+    }
   };
 
   const handleDeleteSection = async (sectionId: string) => {
+    const snapshot = sections;
+    setSections(prev => prev.filter(s => s.id !== sectionId));
     try {
       await shabbatPlanService.deleteSection(sectionId);
-      await loadData(currentFriday);
-    } catch { toast.error('שגיאה במחיקת חלק'); }
+    } catch {
+      toast.error('שגיאה במחיקת חלק');
+      setSections(snapshot);
+    }
   };
 
   const handleAddRecipe = async (sectionId: string, recipeId: string | null, sortOrder: number, customName?: string) => {
+    const id = crypto.randomUUID();
+    const entry = {
+      id, section_id: sectionId, recipe_id: recipeId, custom_name: recipeId ? null : (customName || '').trim(),
+      sort_order: sortOrder, is_done: false, assigned_to: '', created_at: new Date().toISOString(),
+      recipe: recipeId ? allRecipes.find(r => r.id === recipeId) : undefined,
+    };
+    setSections(prev => prev.map(s => s.id === sectionId ? { ...s, recipes: [...s.recipes, entry] } : s));
     try {
-      await shabbatPlanService.addRecipeToSection(sectionId, recipeId, sortOrder, customName);
-      await loadData(currentFriday);
-    } catch { toast.error('שגיאה בהוספת מתכון'); }
+      await shabbatPlanService.addRecipeToSection(sectionId, recipeId, sortOrder, customName, id);
+    } catch {
+      toast.error('שגיאה בהוספת מתכון');
+      setSections(prev => prev.map(s => ({ ...s, recipes: s.recipes.filter(r => r.id !== id) })));
+    }
   };
 
   const handleRemoveRecipe = async (recipeEntryId: string) => {
+    const snapshot = sections;
+    setSections(prev => prev.map(s => ({ ...s, recipes: s.recipes.filter(r => r.id !== recipeEntryId) })));
     try {
       await shabbatPlanService.removeRecipeFromSection(recipeEntryId);
-      await loadData(currentFriday);
-    } catch { toast.error('שגיאה בהסרת מתכון'); }
+    } catch {
+      toast.error('שגיאה בהסרת מתכון');
+      setSections(snapshot);
+    }
   };
 
   const handleUpdateRecipe = async (recipeEntryId: string, updates: { is_done?: boolean; assigned_to?: string }) => {
@@ -134,7 +156,6 @@ const ShabbatPlan = () => {
     });
     try {
       await shabbatPlanService.reorderSections(sectionIds);
-      await loadData(currentFriday);
     } catch {
       toast.error('שגיאה בשינוי הסדר');
       await loadData(currentFriday);
@@ -156,19 +177,31 @@ const ShabbatPlan = () => {
 
   const handleAddExtraRecipe = async (recipeId: string | null, customName?: string) => {
     if (!planId) return;
+    const id = crypto.randomUUID();
+    const entry = {
+      id, plan_id: planId, recipe_id: recipeId, custom_name: recipeId ? null : (customName || '').trim(),
+      sort_order: extraRecipes.length, is_done: false, assigned_to: '', created_at: new Date().toISOString(),
+      recipe: recipeId ? allRecipes.find(r => r.id === recipeId) : undefined,
+    };
+    setExtraRecipes(prev => [...prev, entry]);
     try {
-      await shabbatPlanService.addExtraRecipe(planId, recipeId, extraRecipes.length, customName);
-      const updated = await shabbatPlanService.getExtraRecipes(planId);
-      setExtraRecipes(updated);
-    } catch { toast.error('שגיאה בהוספת מתכון'); }
+      await shabbatPlanService.addExtraRecipe(planId, recipeId, entry.sort_order, customName, id);
+    } catch {
+      toast.error('שגיאה בהוספת מתכון');
+      setExtraRecipes(prev => prev.filter(r => r.id !== id));
+    }
   };
 
   const handleRemoveExtraRecipe = async (id: string) => {
     if (!planId) return;
+    const snapshot = extraRecipes;
+    setExtraRecipes(prev => prev.filter(r => r.id !== id));
     try {
       await shabbatPlanService.removeExtraRecipe(id);
-      setExtraRecipes(prev => prev.filter(r => r.id !== id));
-    } catch { toast.error('שגיאה בהסרת מתכון'); }
+    } catch {
+      toast.error('שגיאה בהסרת מתכון');
+      setExtraRecipes(snapshot);
+    }
   };
 
   const handleUpdateExtraRecipe = async (id: string, updates: { is_done?: boolean; assigned_to?: string }) => {

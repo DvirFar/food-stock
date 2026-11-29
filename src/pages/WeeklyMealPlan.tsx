@@ -108,23 +108,30 @@ const WeeklyMealPlan = () => {
 
   const handleAddRecipe = async (day: number, mealType: 'lunch' | 'dinner') => {
     if (!selectedRecipeId || !planId) return;
+    const id = crypto.randomUUID();
+    const recipeId = selectedRecipeId;
+    const currentCount = getSlotRecipesList(day, mealType).length;
+    setSlotRecipes(prev => [...prev, { id, plan_id: planId, day_of_week: day, meal_type: mealType, recipe_id: recipeId, sort_order: currentCount, created_at: new Date().toISOString() }]);
+    setSelectedRecipeId('');
+    setAddingFor(null);
     try {
-      const currentCount = getSlotRecipesList(day, mealType).length;
-      await weeklyPlanService.addSlotRecipe(planId, day, mealType, selectedRecipeId, currentCount);
-      const updated = await weeklyPlanService.getSlotRecipes(planId);
-      setSlotRecipes(updated);
-      setSelectedRecipeId('');
-      setAddingFor(null);
-    } catch { toast.error('שגיאה בהוספת מתכון'); }
+      await weeklyPlanService.addSlotRecipe(planId, day, mealType, recipeId, currentCount, id);
+    } catch {
+      toast.error('שגיאה בהוספת מתכון');
+      setSlotRecipes(prev => prev.filter(sr => sr.id !== id));
+    }
   };
 
   const handleRemoveRecipe = async (id: string) => {
     if (!planId) return;
+    const snapshot = slotRecipes;
+    setSlotRecipes(prev => prev.filter(sr => sr.id !== id));
     try {
       await weeklyPlanService.removeSlotRecipe(id);
-      const updated = await weeklyPlanService.getSlotRecipes(planId);
-      setSlotRecipes(updated);
-    } catch { toast.error('שגיאה בהסרת מתכון'); }
+    } catch {
+      toast.error('שגיאה בהסרת מתכון');
+      setSlotRecipes(snapshot);
+    }
   };
 
   const { requestConfirm, confirm, cancel, isOpen } = useConfirmDelete<string>(handleRemoveRecipe);
@@ -132,11 +139,14 @@ const WeeklyMealPlan = () => {
 
   const handleClearSlot = async (day: number, mealType: 'lunch' | 'dinner') => {
     if (!planId) return;
+    const snapshot = slotRecipes;
+    setSlotRecipes(prev => prev.filter(sr => !(sr.day_of_week === day && sr.meal_type === mealType)));
     try {
       await weeklyPlanService.clearSlotRecipes(planId, day, mealType);
-      const updated = await weeklyPlanService.getSlotRecipes(planId);
-      setSlotRecipes(updated);
-    } catch { toast.error('שגיאה בניקוי ארוחה'); }
+    } catch {
+      toast.error('שגיאה בניקוי ארוחה');
+      setSlotRecipes(snapshot);
+    }
   };
 
   const formatWeekRange = () => {

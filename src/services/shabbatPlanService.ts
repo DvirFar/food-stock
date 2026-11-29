@@ -288,10 +288,10 @@ class ShabbatPlanService {
     }));
   }
 
-  async addSection(planId: string, slot: string, name: string, sortOrder: number): Promise<void> {
+  async addSection(planId: string, slot: string, name: string, sortOrder: number, id?: string): Promise<void> {
     const { error } = await supabase
       .from('shabbat_plan_sections')
-      .insert({ plan_id: planId, slot, name, sort_order: sortOrder } as any);
+      .insert({ ...(id ? { id } : {}), plan_id: planId, slot, name, sort_order: sortOrder } as any);
     if (error) throw error;
   }
 
@@ -316,10 +316,10 @@ class ShabbatPlanService {
   }
 
 
-  async addRecipeToSection(sectionId: string, recipeId: string | null, sortOrder: number, customName?: string): Promise<void> {
+  async addRecipeToSection(sectionId: string, recipeId: string | null, sortOrder: number, customName?: string, id?: string): Promise<void> {
     const { error } = await supabase
       .from('shabbat_section_recipes')
-      .insert({ section_id: sectionId, recipe_id: recipeId, custom_name: recipeId ? null : (customName || '').trim(), sort_order: sortOrder } as any);
+      .insert({ ...(id ? { id } : {}), section_id: sectionId, recipe_id: recipeId, custom_name: recipeId ? null : (customName || '').trim(), sort_order: sortOrder } as any);
     if (error) throw error;
   }
 
@@ -349,10 +349,10 @@ class ShabbatPlanService {
     return (data || []) as ShabbatExtraRecipe[];
   }
 
-  async addExtraRecipe(planId: string, recipeId: string | null, sortOrder: number, customName?: string): Promise<void> {
+  async addExtraRecipe(planId: string, recipeId: string | null, sortOrder: number, customName?: string, id?: string): Promise<void> {
     const { error } = await supabase
       .from('shabbat_extra_recipes')
-      .insert({ plan_id: planId, recipe_id: recipeId, custom_name: recipeId ? null : (customName || '').trim(), sort_order: sortOrder } as any);
+      .insert({ ...(id ? { id } : {}), plan_id: planId, recipe_id: recipeId, custom_name: recipeId ? null : (customName || '').trim(), sort_order: sortOrder } as any);
     if (error) throw error;
   }
 
