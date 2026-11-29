@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar as CalendarIcon, UtensilsCrossed, AlertTriangle, Clock } from 'lucide-react';
+import { Calendar as CalendarIcon, UtensilsCrossed, AlertTriangle, Clock, StickyNote } from 'lucide-react';
 import { toJewishDate, toHebrewJewishDate } from 'jewish-date';
 import { monthlyCalendarService, type CalendarEvent } from '@/services/monthlyCalendarService';
-import { weeklyPlanService, type WeeklySlotRecipe } from '@/services/weeklyPlanService';
+import { weeklyPlanService, type WeeklySlotRecipe, type WeeklyPlanDayNote } from '@/services/weeklyPlanService';
 import { recipeService } from '@/services/recipeService';
 import { productService } from '@/services/productService';
 import { Recipe, Product } from '@/types';
@@ -27,6 +27,7 @@ const DailyView = () => {
   const [loading, setLoading] = useState(true);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [todayRecipes, setTodayRecipes] = useState<Record<'lunch' | 'dinner', Recipe[]>>({ lunch: [], dinner: [] });
+  const [dayNotes, setDayNotes] = useState<Record<'lunch' | 'dinner' | 'general', string>>({ lunch: '', dinner: '', general: '' });
   const [lowStock, setLowStock] = useState<Product[]>([]);
 
   const today = new Date();
@@ -54,7 +55,13 @@ const DailyView = () => {
         setEvents(evts);
         setLowStock(low);
 
-        const slotRecipes: WeeklySlotRecipe[] = await weeklyPlanService.getSlotRecipes(plan.id);
+        const [slotRecipes, notes]: [WeeklySlotRecipe[], WeeklyPlanDayNote[]] = await Promise.all([
+          weeklyPlanService.getSlotRecipes(plan.id),
+          weeklyPlanService.getNotes(plan.id),
+        ]);
+        const noteFor = (t: 'lunch' | 'dinner' | 'general') =>
+          notes.filter(n => n.day_of_week === dayOfWeek && n.note_type === t).map(n => n.content.trim()).filter(Boolean).join('\n');
+        setDayNotes({ lunch: noteFor('lunch'), dinner: noteFor('dinner'), general: noteFor('general') });
         const resolve = (mt: 'lunch' | 'dinner') =>
           slotRecipes
             .filter(sr => sr.day_of_week === dayOfWeek && sr.meal_type === mt)
@@ -93,12 +100,18 @@ const DailyView = () => {
           <CardHeader>
             <div className="flex items-center gap-2">
               <CalendarIcon className="h-5 w-5 text-primary" />
-              <CardTitle>אירועי היום</CardTitle>
+              <CardTitle>אירועים והערות להיום</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
+            {dayNotes.general && (
+              <div className="flex items-start gap-2 rounded-md border border-dashed bg-muted/40 p-2 mb-2">
+                <StickyNote className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                <p className="text-sm whitespace-pre-wrap">{dayNotes.general}</p>
+              </div>
+            )}
             {events.length === 0 ? (
-              <p className="text-sm text-muted-foreground">אין אירועים מתוכננים להיום</p>
+              dayNotes.general ? null : <p className="text-sm text-muted-foreground">אין אירועים מתוכננים להיום</p>
             ) : (
               <div className="space-y-2">
                 {events.map(ev => (
@@ -145,6 +158,12 @@ const DailyView = () => {
                             <li key={r.id} className="text-sm bg-muted/50 rounded px-2 py-1">{r.name}</li>
                           ))}
                         </ul>
+                      )}
+                      {dayNotes[key] && (
+                        <div className="flex items-start gap-1.5 mt-1.5 text-xs text-muted-foreground">
+                          <StickyNote className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                          <p className="whitespace-pre-wrap">{dayNotes[key]}</p>
+                        </div>
                       )}
                     </div>
                   );
