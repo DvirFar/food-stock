@@ -77,14 +77,20 @@ const MonthlySchedule = () => {
 
   const handleAddEvent = async () => {
     if (!selectedDay || !newDesc.trim()) return;
-    setAdding(true);
+    const tempId = `temp-${crypto.randomUUID()}`;
+    const desc = newDesc.trim();
+    const time = newTime.trim() || null;
+    const now = new Date().toISOString();
+    setEvents(prev => [...prev, { id: tempId, user_id: '', date: selectedDay.dateStr, description: desc, time_display: time, sort_order: 0, created_at: now, updated_at: now } as any]);
+    setNewDesc('');
+    setNewTime('');
     try {
-      const ev = await monthlyCalendarService.addEvent(selectedDay.dateStr, newDesc.trim(), newTime.trim() || null);
-      setEvents(prev => [...prev, ev]);
-      setNewDesc('');
-      setNewTime('');
-    } catch { toast.error('שגיאה בהוספת אירוע'); }
-    finally { setAdding(false); }
+      const ev = await monthlyCalendarService.addEvent(selectedDay.dateStr, desc, time);
+      setEvents(prev => prev.map(e => e.id === tempId ? ev : e));
+    } catch {
+      toast.error('שגיאה בהוספת אירוע');
+      setEvents(prev => prev.filter(e => e.id !== tempId));
+    }
   };
 
   const handleUpdateEvent = async (id: string, updates: { description?: string; time_display?: string | null }) => {

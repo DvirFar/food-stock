@@ -99,7 +99,7 @@ const Settings = () => {
         await settingsService.updateCategory(editingCategory.id, categoryForm);
         toast.success('הקטגוריה עודכנה בהצלחה');
       }
-      await refetch();
+      refetch();
       setCategoryDialogOpen(false);
     } catch (error: any) {
       toast.error(error.code === '23505' ? 'קטגוריה עם שם זה כבר קיימת' : 'שגיאה בשמירת הקטגוריה');
@@ -139,7 +139,7 @@ const Settings = () => {
         await settingsService.updateLocation(editingLocation.id, locationForm);
         toast.success('המיקום עודכן בהצלחה');
       }
-      await refetch();
+      refetch();
       setLocationDialogOpen(false);
     } catch (error: any) {
       toast.error(error.code === '23505' ? 'מיקום עם שם זה כבר קיים' : 'שגיאה בשמירת המיקום');
@@ -188,7 +188,7 @@ const Settings = () => {
         await settingsService.updateProductTag(editingTag.id, tagForm);
         toast.success('התגית עודכנה בהצלחה');
       }
-      await refetch();
+      refetch();
       setTagDialogOpen(false);
     } catch (error: any) {
       toast.error(error.code === '23505' ? 'תגית עם שם זה כבר קיימת' : 'שגיאה בשמירת התגית');
@@ -216,7 +216,7 @@ const Settings = () => {
         await settingsService.deleteProductTag(deleteTarget.id);
         toast.success('התגית נמחקה');
       }
-      await refetch();
+      refetch();
     } catch (error) {
       toast.error('שגיאה במחיקה');
     } finally {

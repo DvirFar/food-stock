@@ -178,13 +178,11 @@ const ShoppingList = () => {
     }
 
     try {
-      let count = 0;
-      for (const entry of toUpdate) {
-        const newQuantity = entry.product.quantity + entry.amountToBuy;
-        await productService.updateQuantity(entry.product.id, newQuantity);
-        count++;
-      }
-      await loadProducts();
+      const newQty = new Map(toUpdate.map(e => [e.product.id, e.product.quantity + e.amountToBuy]));
+      setAllProducts(prev => prev.map(p => newQty.has(p.id) ? { ...p, quantity: newQty.get(p.id)! } : p));
+      await Promise.all(toUpdate.map(e => productService.updateQuantity(e.product.id, newQty.get(e.product.id)!)));
+      const count = toUpdate.length;
+      loadProducts();
       setOverrides({});
       setAddedProductIds(new Set());
       toast.success(`${count} מוצרים עודכנו במלאי`);
