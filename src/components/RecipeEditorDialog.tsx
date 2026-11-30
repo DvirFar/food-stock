@@ -216,12 +216,12 @@ export const RecipeEditorDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="min-w-0 max-w-2xl max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>{isEditing ? 'עריכת מתכון' : 'מתכון חדש'}</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="min-w-0 space-y-6">
           {/* Basic Info */}
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2 md:col-span-2">
@@ -297,15 +297,20 @@ export const RecipeEditorDialog = ({
           <div className="space-y-3">
             <Label>מרכיבים *</Label>
             {ingredients.map((ing, idx) => (
-              <div key={idx} className="flex gap-2 items-start">
+              <div
+                key={idx}
+                className="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)_2.5rem] items-start gap-2 border-b pb-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_5rem_6rem_2.5rem] sm:border-b-0 sm:pb-0"
+              >
                 <ProductIngredientPicker
                   value={ing.name}
                   onSelect={(product) => handleProductSelect(idx, product)}
                   onChange={(name) => updateIngredient(idx, 'name', name)}
-                  className="flex-1"
+                  className="col-span-3 min-w-0 sm:col-span-1"
                 />
                 <Input
                   type="number"
+                  aria-label={`כמות מרכיב ${idx + 1}`}
+                  placeholder="כמות"
                   min={0}
                   step="0.01"
                   value={ing.quantity ?? ''}
@@ -317,19 +322,21 @@ export const RecipeEditorDialog = ({
                     const parsed = parseFloat(e.target.value);
                     updateIngredient(idx, 'quantity', isNaN(parsed) ? '' : parsed);
                   }}
-                  className="w-20"
+                  className="min-w-0 w-full"
                   dir="rtl"
                 />
                 <Input
                   placeholder="יחידה"
+                  aria-label={`יחידה למרכיב ${idx + 1}`}
                   value={ing.unit}
                   onChange={(e) => updateIngredient(idx, 'unit', e.target.value)}
-                  className="w-24"
+                  className="min-w-0 w-full"
                 />
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
+                  aria-label={`הסר מרכיב ${idx + 1}`}
                   onClick={() => requestRemoveIngredient(idx)}
                   disabled={ingredients.length === 1}
                 >
