@@ -3,8 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ChevronRight, ChevronLeft, CalendarDays, StickyNote, Plus, UtensilsCrossed, X, Eye, Trash2 } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { ChevronRight, ChevronLeft, CalendarDays, StickyNote, Plus, UtensilsCrossed, X, Eye, Trash2, Check, ChevronsUpDown } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { weeklyPlanService, WeeklySlotRecipe, WeeklyPlanDayNote } from '@/services/weeklyPlanService';
 import { recipeService } from '@/services/recipeService';
@@ -36,6 +37,8 @@ const WeeklyMealPlan = () => {
   // Adding recipe state
   const [addingFor, setAddingFor] = useState<{ day: number; mealType: 'lunch' | 'dinner' } | null>(null);
   const [selectedRecipeId, setSelectedRecipeId] = useState('');
+  const [recipePickerOpen, setRecipePickerOpen] = useState(false);
+  const [recipeSearch, setRecipeSearch] = useState('');
 
   // Preview state
   const [previewSlot, setPreviewSlot] = useState<{ day: number; mealType: 'lunch' | 'dinner'; title: string } | null>(null);
@@ -113,6 +116,8 @@ const WeeklyMealPlan = () => {
     const currentCount = getSlotRecipesList(day, mealType).length;
     setSlotRecipes(prev => [...prev, { id, plan_id: planId, day_of_week: day, meal_type: mealType, recipe_id: recipeId, sort_order: currentCount, created_at: new Date().toISOString() }]);
     setSelectedRecipeId('');
+    setRecipePickerOpen(false);
+    setRecipeSearch('');
     setAddingFor(null);
     try {
       await weeklyPlanService.addSlotRecipe(planId, day, mealType, recipeId, currentCount, id);
@@ -305,21 +310,39 @@ const WeeklyMealPlan = () => {
 
                     {/* Add recipe */}
                     {addingFor?.day === dayIndex && addingFor?.mealType === key ? (
-                      <div className="flex gap-1.5">
-                        <Select value={selectedRecipeId} onValueChange={setSelectedRecipeId}>
-                          <SelectTrigger className="flex-1 h-7 text-xs">
-                            <SelectValue placeholder="בחר מתכון..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {allRecipes.map(r => (
-                              <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <Button size="sm" className="h-7 text-xs px-2" onClick={() => handleAddRecipe(dayIndex, key)} disabled={!selectedRecipeId}>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Popover open={recipePickerOpen} onOpenChange={(open) => { setRecipePickerOpen(open); if (!open) setRecipeSearch(''); }}>
+                          <PopoverTrigger asChild>
+                            <Button variant="outline" role="combobox" aria-expanded={recipePickerOpen} aria-label="בחר מתכון" className="w-full min-w-0 h-8 justify-between gap-1 px-2 text-xs">
+                              <span className="truncate">{allRecipes.find(r => r.id === selectedRecipeId)?.name || 'בחר מתכון...'}</span>
+                              <ChevronsUpDown className="h-3 w-3 shrink-0 text-muted-foreground" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent dir="rtl" align="start" className="w-72 max-w-[calc(100vw-2rem)] p-0">
+                            <Command shouldFilter={false}>
+                              <CommandInput aria-label="חפש מתכון לפי שם או תגית" placeholder="חפש לפי שם או תגית..." value={recipeSearch} onValueChange={setRecipeSearch} />
+                              <CommandList>
+                                <CommandEmpty>לא נמצאו מתכונים</CommandEmpty>
+                                {allRecipes.filter(recipe => {
+                                  const query = recipeSearch.trim().toLowerCase();
+                                  return recipe.name.toLowerCase().includes(query) || recipe.tags.some(tag => tag.toLowerCase().includes(query));
+                                }).map(recipe => (
+                                  <CommandItem key={recipe.id} value={recipe.id} onSelect={() => { setSelectedRecipeId(recipe.id); setRecipePickerOpen(false); setRecipeSearch(''); }} className="gap-2">
+                                    <Check className={`h-3 w-3 shrink-0 ${selectedRecipeId === recipe.id ? 'opacity-100' : 'opacity-0'}`} />
+                                    <div className="min-w-0">
+                                      <div className="break-words">{recipe.name}</div>
+                                      {recipe.tags.length > 0 && <div className="text-xs text-muted-foreground break-words">{recipe.tags.join(', ')}</div>}
+                                    </div>
+                                  </CommandItem>
+                                ))}
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                        <Button size="sm" aria-label="הוסף מתכון נבחר" className="h-7 text-xs px-2" onClick={() => handleAddRecipe(dayIndex, key)} disabled={!selectedRecipeId}>
                           <Plus className="h-3 w-3" />
                         </Button>
-                        <Button size="sm" variant="ghost" className="h-7 text-xs px-2" onClick={() => { setAddingFor(null); setSelectedRecipeId(''); }}>
+                        <Button size="sm" variant="ghost" aria-label="ביטול הוספת מתכון" className="h-7 text-xs px-2" onClick={() => { setAddingFor(null); setSelectedRecipeId(''); setRecipePickerOpen(false); setRecipeSearch(''); }}>
                           <X className="h-3 w-3" />
                         </Button>
                       </div>
@@ -328,7 +351,7 @@ const WeeklyMealPlan = () => {
                         variant="outline"
                         size="sm"
                         className="w-full h-7 text-xs border-dashed"
-                        onClick={() => { setAddingFor({ day: dayIndex, mealType: key }); setSelectedRecipeId(''); }}
+                        onClick={() => { setAddingFor({ day: dayIndex, mealType: key }); setSelectedRecipeId(''); setRecipeSearch(''); setRecipePickerOpen(true); }}
                       >
                         <Plus className="h-3 w-3 me-1" />
                         הוסף מתכון
