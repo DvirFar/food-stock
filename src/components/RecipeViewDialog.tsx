@@ -120,22 +120,22 @@ export const RecipeViewDialog = ({ recipe, open, onOpenChange }: RecipeViewDialo
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] p-0 overflow-hidden">
-        <DialogHeader className="p-6 pb-4">
-          <div className="flex items-start gap-3">
-            <div className="p-2 bg-primary/10 rounded-lg">
+      <DialogContent className="max-w-2xl h-[90dvh] max-h-[90dvh] flex flex-col gap-0 p-0 overflow-hidden">
+        <DialogHeader className="p-6 pb-4 data-[compact=true]:py-2">
+          <div className="flex items-start gap-3 pe-6">
+            <div data-dialog-header-detail className="p-2 bg-primary/10 rounded-lg">
               <ChefHat className="h-6 w-6 text-primary" />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <DialogTitle className="text-2xl font-bold">{recipe.name}</DialogTitle>
               {recipe.description && (
-                <p className="text-muted-foreground mt-1">{recipe.description}</p>
+                <p data-dialog-header-detail className="text-muted-foreground mt-1">{recipe.description}</p>
               )}
             </div>
           </div>
 
           {/* Time and Servings Info */}
-          <div className="flex flex-wrap gap-4 mt-4">
+          <div data-dialog-header-detail className="flex flex-wrap gap-4 mt-4">
             {recipe.prep_time && recipe.prep_time > 0 && (
               <div className="flex items-center gap-2 text-sm bg-muted/50 px-3 py-1.5 rounded-full">
                 <Timer className="h-4 w-4 text-muted-foreground" />
@@ -162,7 +162,7 @@ export const RecipeViewDialog = ({ recipe, open, onOpenChange }: RecipeViewDialo
 
           {/* Tags */}
           {recipe.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-3">
+            <div data-dialog-header-detail className="flex flex-wrap gap-1.5 mt-3">
               {recipe.tags.map(tag => (
                 <Badge key={tag} variant="secondary" className="text-xs">
                   {tag}
@@ -174,7 +174,7 @@ export const RecipeViewDialog = ({ recipe, open, onOpenChange }: RecipeViewDialo
 
         <Separator />
 
-        <ScrollArea className="flex-1 max-h-[calc(90vh-280px)]">
+        <ScrollArea className="flex-1 min-h-0">
           <div className="p-6 space-y-6" dir="rtl">
             {/* Ingredients Section */}
             <section>
