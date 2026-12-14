@@ -51,6 +51,7 @@ const Recipes = () => {
   const [viewingRecipe, setViewingRecipe] = useState<Recipe | null>(null);
   const [batchDialogOpen, setBatchDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [tagsExpanded, setTagsExpanded] = useState(false);
 
   useEffect(() => {
     loadRecipes();
@@ -92,7 +93,17 @@ const Recipes = () => {
     setFilteredRecipes(filtered);
   };
 
-  const allTags = [...new Set(recipes.flatMap(r => r.tags))];
+  const allTags = [...new Set(recipes.flatMap(r => r.tags))].sort((a, b) =>
+    a.localeCompare(b, 'he')
+  );
+
+  const VISIBLE_TAG_COUNT = 8;
+  const visibleTags = tagsExpanded
+    ? allTags
+    : allTags.filter(
+        (tag, index) => index < VISIBLE_TAG_COUNT || selectedTags.includes(tag)
+      );
+  const hiddenTagCount = allTags.length - visibleTags.length;
 
   const toggleTag = (tag: string) => {
     setSelectedTags(prev =>
@@ -212,8 +223,8 @@ const Recipes = () => {
             </div>
             
             {allTags.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {allTags.map(tag => (
+              <div className="flex flex-wrap items-center gap-2">
+                {visibleTags.map(tag => (
                   <Badge
                     key={tag}
                     variant={selectedTags.includes(tag) ? 'default' : 'outline'}
@@ -223,6 +234,25 @@ const Recipes = () => {
                     {tag}
                   </Badge>
                 ))}
+                {allTags.length > VISIBLE_TAG_COUNT && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-6 gap-1 rounded-full px-2 text-xs"
+                    aria-expanded={tagsExpanded}
+                    aria-label={
+                      tagsExpanded ? 'הצג פחות תגיות' : 'הצג את כל התגיות'
+                    }
+                    onClick={() => setTagsExpanded(prev => !prev)}
+                  >
+                    <ChevronDown
+                      className={
+                        tagsExpanded ? 'h-3.5 w-3.5 rotate-180' : 'h-3.5 w-3.5'
+                      }
+                    />
+                    {tagsExpanded ? 'הצג פחות' : `עוד ${hiddenTagCount}`}
+                  </Button>
+                )}
               </div>
             )}
           </div>
