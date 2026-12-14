@@ -11,6 +11,38 @@ import { Recipe, Product } from '@/types';
 import { cn } from '@/lib/utils';
 import { RecipeViewDialog } from '@/components/RecipeViewDialog';
 
+interface RecipeAssignmentInputProps {
+  value: string;
+  recipeName: string;
+  onCommit: (assignedTo: string) => void;
+}
+
+const RecipeAssignmentInput = ({ value, recipeName, onCommit }: RecipeAssignmentInputProps) => {
+  const [draft, setDraft] = useState(value);
+
+  useEffect(() => { setDraft(value); }, [value]);
+
+  const commit = () => {
+    const nextValue = draft.trim();
+    setDraft(nextValue);
+    if (nextValue !== value) onCommit(nextValue);
+  };
+
+  return (
+    <Input
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') event.currentTarget.blur();
+      }}
+      aria-label={`אחראי: ${recipeName}`}
+      placeholder="מי?"
+      className="h-6 w-16 text-xs px-1.5"
+    />
+  );
+};
+
 interface ShabbatMealCardProps {
   title: string;
   sections: ShabbatPlanSection[];
@@ -168,6 +200,7 @@ export const ShabbatMealCard = ({
       <Checkbox
         checked={sr.is_done}
         onCheckedChange={(checked) => onUpdateRecipe(sr.id, { is_done: !!checked })}
+        aria-label={`סמן כמוכן: ${sr.recipe?.name || sr.custom_name || 'מתכון'}`}
         className="h-3.5 w-3.5"
       />
       <ChefHat className="h-3 w-3 text-muted-foreground shrink-0" />
@@ -189,14 +222,10 @@ export const ShabbatMealCard = ({
       )}
       <div className="flex items-center gap-1 shrink-0">
         <User className="h-3 w-3 text-muted-foreground" />
-        <Input
-          defaultValue={sr.assigned_to}
-          onBlur={(e) => {
-            const v = e.target.value.trim();
-            if (v !== sr.assigned_to) onUpdateRecipe(sr.id, { assigned_to: v });
-          }}
-          placeholder="מי?"
-          className="h-6 w-16 text-xs px-1.5"
+        <RecipeAssignmentInput
+          value={sr.assigned_to}
+          recipeName={sr.recipe?.name || sr.custom_name || 'מתכון'}
+          onCommit={(assignedTo) => onUpdateRecipe(sr.id, { assigned_to: assignedTo })}
         />
       </div>
       <Button

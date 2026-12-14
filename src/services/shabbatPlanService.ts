@@ -316,10 +316,25 @@ class ShabbatPlanService {
   }
 
 
-  async addRecipeToSection(sectionId: string, recipeId: string | null, sortOrder: number, customName?: string, id?: string): Promise<void> {
+  async addRecipeToSection(
+    sectionId: string,
+    recipeId: string | null,
+    sortOrder: number,
+    customName?: string,
+    id?: string,
+    initialState: { is_done?: boolean; assigned_to?: string } = {},
+  ): Promise<void> {
     const { error } = await supabase
       .from('shabbat_section_recipes')
-      .insert({ ...(id ? { id } : {}), section_id: sectionId, recipe_id: recipeId, custom_name: recipeId ? null : (customName || '').trim(), sort_order: sortOrder } as any);
+      .insert({
+        ...(id ? { id } : {}),
+        section_id: sectionId,
+        recipe_id: recipeId,
+        custom_name: recipeId ? null : (customName || '').trim(),
+        sort_order: sortOrder,
+        is_done: initialState.is_done ?? false,
+        assigned_to: initialState.assigned_to ?? '',
+      } as any);
     if (error) throw error;
   }
 
@@ -332,10 +347,15 @@ class ShabbatPlanService {
   }
 
   async updateSectionRecipe(id: string, updates: { is_done?: boolean; assigned_to?: string }): Promise<void> {
+    return this.updateSectionRecipes([id], updates);
+  }
+
+  async updateSectionRecipes(ids: string[], updates: { is_done?: boolean; assigned_to?: string }): Promise<void> {
+    if (ids.length === 0) return;
     const { error } = await supabase
       .from('shabbat_section_recipes')
       .update(updates as any)
-      .eq('id', id);
+      .in('id', ids);
     if (error) throw error;
   }
 

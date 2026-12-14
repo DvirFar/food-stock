@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronRight, ChevronLeft, CalendarDays } from 'lucide-react';
 import { shabbatPlanService, ShabbatPlanSection } from '@/services/shabbatPlanService';
+import { getSharedShabbatRecipeIds, getSharedShabbatRecipeState, synchronizeShabbatRecipes } from '@/lib/shabbatRecipeSync';
 import { recipeService } from '@/services/recipeService';
 import { productService } from '@/services/productService';
 import { Recipe, Product, RecipeIngredient } from '@/types';
@@ -49,7 +50,7 @@ const ShabbatPlan = () => {
         shabbatPlanService.getExtraRecipes(plan.id),
         shabbatPlanService.getDishAssignments(plan.id),
       ]);
-      setSections(secs);
+      setSections(synchronizeShabbatRecipes(secs));
       setExtraRecipes(extras);
       const dishMap: Record<string, string> = {};
       dishes.forEach(d => { dishMap[`${d.round}-${d.sink}`] = d.person; });
@@ -107,14 +108,16 @@ const ShabbatPlan = () => {
 
   const handleAddRecipe = async (sectionId: string, recipeId: string | null, sortOrder: number, customName?: string) => {
     const id = crypto.randomUUID();
+    const identity = { recipe_id: recipeId, custom_name: recipeId ? null : (customName || '').trim() };
+    const sharedState = getSharedShabbatRecipeState(sections, identity);
     const entry = {
-      id, section_id: sectionId, recipe_id: recipeId, custom_name: recipeId ? null : (customName || '').trim(),
-      sort_order: sortOrder, is_done: false, assigned_to: '', created_at: new Date().toISOString(),
+      id, section_id: sectionId, ...identity,
+      sort_order: sortOrder, ...sharedState, created_at: new Date().toISOString(),
       recipe: recipeId ? allRecipes.find(r => r.id === recipeId) : undefined,
     };
     setSections(prev => prev.map(s => s.id === sectionId ? { ...s, recipes: [...s.recipes, entry] } : s));
     try {
-      await shabbatPlanService.addRecipeToSection(sectionId, recipeId, sortOrder, customName, id);
+      await shabbatPlanService.addRecipeToSection(sectionId, recipeId, sortOrder, customName, id, sharedState);
     } catch {
       toast.error('שגיאה בהוספת מתכון');
       setSections(prev => prev.map(s => ({ ...s, recipes: s.recipes.filter(r => r.id !== id) })));
@@ -133,15 +136,19 @@ const ShabbatPlan = () => {
   };
 
   const handleUpdateRecipe = async (recipeEntryId: string, updates: { is_done?: boolean; assigned_to?: string }) => {
+    const snapshot = sections;
+    const sharedRecipeIds = getSharedShabbatRecipeIds(sections, recipeEntryId);
+    const idsToUpdate = sharedRecipeIds.length > 0 ? sharedRecipeIds : [recipeEntryId];
+
     setSections(prev => prev.map(s => ({
       ...s,
-      recipes: s.recipes.map(r => r.id === recipeEntryId ? { ...r, ...updates } : r),
+      recipes: s.recipes.map(r => idsToUpdate.includes(r.id) ? { ...r, ...updates } : r),
     })));
     try {
-      await shabbatPlanService.updateSectionRecipe(recipeEntryId, updates);
+      await shabbatPlanService.updateSectionRecipes(idsToUpdate, updates);
     } catch {
       toast.error('שגיאה בעדכון מתכון');
-      await loadData(currentFriday);
+      setSections(snapshot);
     }
   };
 
