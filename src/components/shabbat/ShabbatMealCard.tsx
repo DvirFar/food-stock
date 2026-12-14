@@ -14,24 +14,26 @@ import { RecipeViewDialog } from '@/components/RecipeViewDialog';
 interface RecipeAssignmentInputProps {
   value: string;
   recipeName: string;
+  onChange: (assignedTo: string) => void;
   onCommit: (assignedTo: string) => void;
 }
 
-const RecipeAssignmentInput = ({ value, recipeName, onCommit }: RecipeAssignmentInputProps) => {
-  const [draft, setDraft] = useState(value);
-
-  useEffect(() => { setDraft(value); }, [value]);
+const RecipeAssignmentInput = ({ value, recipeName, onChange, onCommit }: RecipeAssignmentInputProps) => {
+  const dirty = useRef(false);
 
   const commit = () => {
-    const nextValue = draft.trim();
-    setDraft(nextValue);
-    if (nextValue !== value) onCommit(nextValue);
+    if (!dirty.current) return;
+    dirty.current = false;
+    onCommit(value.trim());
   };
 
   return (
     <Input
-      value={draft}
-      onChange={(event) => setDraft(event.target.value)}
+      value={value}
+      onChange={(event) => {
+        dirty.current = true;
+        onChange(event.target.value);
+      }}
       onBlur={commit}
       onKeyDown={(event) => {
         if (event.key === 'Enter') event.currentTarget.blur();
@@ -53,6 +55,7 @@ interface ShabbatMealCardProps {
   onAddRecipe: (sectionId: string, recipeId: string | null, sortOrder: number, customName?: string) => Promise<void>;
   onRemoveRecipe: (recipeEntryId: string) => Promise<void>;
   onUpdateRecipe: (recipeEntryId: string, updates: { is_done?: boolean; assigned_to?: string }) => Promise<void>;
+  onRecipeAssignmentChange: (recipeEntryId: string, assignedTo: string) => void;
   onReorderSections: (sectionIds: string[]) => Promise<void>;
   onReorderRecipes: (sectionId: string, recipeEntryIds: string[]) => Promise<void>;
   onPreview?: () => void;
@@ -70,6 +73,7 @@ export const ShabbatMealCard = ({
   onAddRecipe,
   onRemoveRecipe,
   onUpdateRecipe,
+  onRecipeAssignmentChange,
   onReorderSections,
   onReorderRecipes,
   onPreview,
@@ -225,6 +229,7 @@ export const ShabbatMealCard = ({
         <RecipeAssignmentInput
           value={sr.assigned_to}
           recipeName={sr.recipe?.name || sr.custom_name || 'מתכון'}
+          onChange={(assignedTo) => onRecipeAssignmentChange(sr.id, assignedTo)}
           onCommit={(assignedTo) => onUpdateRecipe(sr.id, { assigned_to: assignedTo })}
         />
       </div>

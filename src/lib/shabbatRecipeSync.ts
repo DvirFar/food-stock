@@ -47,6 +47,19 @@ export const getSharedShabbatRecipeState = (
   };
 };
 
+/** Project unsaved assignee edits onto every occurrence without changing saved state. */
+export const previewShabbatRecipeAssignments = (
+  sections: ShabbatPlanSection[],
+  drafts: Record<string, string>,
+): ShabbatPlanSection[] => sections.map(section => ({
+  ...section,
+  recipes: section.recipes.map(entry => {
+    const identity = getShabbatRecipeIdentity(entry);
+    const assignedTo = identity ? drafts[identity] : undefined;
+    return assignedTo === undefined ? entry : { ...entry, assigned_to: assignedTo };
+  }),
+}));
+
 /** Reconcile older duplicates as soon as a plan is loaded. */
 export const synchronizeShabbatRecipes = (
   sections: ShabbatPlanSection[],

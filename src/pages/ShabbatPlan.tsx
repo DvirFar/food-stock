@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronRight, ChevronLeft, CalendarDays } from 'lucide-react';
 import { shabbatPlanService, ShabbatPlanSection } from '@/services/shabbatPlanService';
-import { getSharedShabbatRecipeIds, getSharedShabbatRecipeState, synchronizeShabbatRecipes } from '@/lib/shabbatRecipeSync';
+import { getShabbatRecipeIdentity, getSharedShabbatRecipeIds, getSharedShabbatRecipeState, previewShabbatRecipeAssignments, synchronizeShabbatRecipes } from '@/lib/shabbatRecipeSync';
 import { recipeService } from '@/services/recipeService';
 import { productService } from '@/services/productService';
 import { Recipe, Product, RecipeIngredient } from '@/types';
@@ -19,6 +19,7 @@ const ShabbatPlan = () => {
   const [currentFriday, setCurrentFriday] = useState(() => shabbatPlanService.getWeekFriday());
   const [planId, setPlanId] = useState<string | null>(null);
   const [sections, setSections] = useState<ShabbatPlanSection[]>([]);
+  const [assignmentDrafts, setAssignmentDrafts] = useState<Record<string, string>>({});
   const [extraRecipes, setExtraRecipes] = useState<any[]>([]);
   const [dishAssignments, setDishAssignments] = useState<Record<string, string>>({});
   const [allRecipes, setAllRecipes] = useState<Recipe[]>([]);
@@ -27,9 +28,10 @@ const ShabbatPlan = () => {
   const [dishTimers, setDishTimers] = useState<Record<string, ReturnType<typeof setTimeout>>>({});
   const [previewSlot, setPreviewSlot] = useState<'friday' | 'saturday' | 'seudah_shlishit' | null>(null);
 
-  const fridaySections = useMemo(() => sections.filter(s => s.slot === 'friday'), [sections]);
-  const saturdaySections = useMemo(() => sections.filter(s => s.slot === 'saturday'), [sections]);
-  const seudahShlishitSections = useMemo(() => sections.filter(s => s.slot === 'seudah_shlishit'), [sections]);
+  const displayedSections = useMemo(() => previewShabbatRecipeAssignments(sections, assignmentDrafts), [sections, assignmentDrafts]);
+  const fridaySections = useMemo(() => displayedSections.filter(s => s.slot === 'friday'), [displayedSections]);
+  const saturdaySections = useMemo(() => displayedSections.filter(s => s.slot === 'saturday'), [displayedSections]);
+  const seudahShlishitSections = useMemo(() => displayedSections.filter(s => s.slot === 'seudah_shlishit'), [displayedSections]);
 
   const loadedFridayRef = useRef<string | null>(null);
   const loadData = useCallback(async (friday: string) => {
@@ -80,6 +82,7 @@ const ShabbatPlan = () => {
     const d = new Date(currentFriday + 'T00:00:00');
     d.setDate(d.getDate() + direction * 7);
     setCurrentFriday(shabbatPlanService.getWeekFriday(d));
+    setAssignmentDrafts({});
   };
 
   const handleAddSection = async (slot: string, name: string, sortOrder: number) => {
@@ -135,6 +138,14 @@ const ShabbatPlan = () => {
     }
   };
 
+  const handleRecipeAssignmentChange = (recipeEntryId: string, assignedTo: string) => {
+    const entry = sections.flatMap(section => section.recipes).find(recipe => recipe.id === recipeEntryId);
+    if (!entry) return;
+    const identity = getShabbatRecipeIdentity(entry);
+    if (!identity) return;
+    setAssignmentDrafts(prev => ({ ...prev, [identity]: assignedTo }));
+  };
+
   const handleUpdateRecipe = async (recipeEntryId: string, updates: { is_done?: boolean; assigned_to?: string }) => {
     const snapshot = sections;
     const sharedRecipeIds = getSharedShabbatRecipeIds(sections, recipeEntryId);
@@ -144,6 +155,15 @@ const ShabbatPlan = () => {
       ...s,
       recipes: s.recipes.map(r => idsToUpdate.includes(r.id) ? { ...r, ...updates } : r),
     })));
+    if (updates.assigned_to !== undefined) {
+      const entry = sections.flatMap(section => section.recipes).find(recipe => recipe.id === recipeEntryId);
+      const identity = entry ? getShabbatRecipeIdentity(entry) : null;
+      if (identity) setAssignmentDrafts(prev => {
+        const next = { ...prev };
+        delete next[identity];
+        return next;
+      });
+    }
     try {
       await shabbatPlanService.updateSectionRecipes(idsToUpdate, updates);
     } catch {
@@ -342,6 +362,7 @@ const ShabbatPlan = () => {
             onAddRecipe={handleAddRecipe}
             onRemoveRecipe={requestRemoveRecipe}
             onUpdateRecipe={handleUpdateRecipe}
+            onRecipeAssignmentChange={handleRecipeAssignmentChange}
             onReorderSections={handleReorderSections}
             onReorderRecipes={handleReorderRecipes}
             onPreview={() => setPreviewSlot('friday')}
@@ -356,6 +377,7 @@ const ShabbatPlan = () => {
             onAddRecipe={handleAddRecipe}
             onRemoveRecipe={requestRemoveRecipe}
             onUpdateRecipe={handleUpdateRecipe}
+            onRecipeAssignmentChange={handleRecipeAssignmentChange}
             onReorderSections={handleReorderSections}
             onReorderRecipes={handleReorderRecipes}
             onPreview={() => setPreviewSlot('saturday')}
@@ -371,6 +393,7 @@ const ShabbatPlan = () => {
             onAddRecipe={handleAddRecipe}
             onRemoveRecipe={requestRemoveRecipe}
             onUpdateRecipe={handleUpdateRecipe}
+            onRecipeAssignmentChange={handleRecipeAssignmentChange}
             onReorderSections={handleReorderSections}
             onReorderRecipes={handleReorderRecipes}
             onPreview={() => setPreviewSlot('seudah_shlishit')}
