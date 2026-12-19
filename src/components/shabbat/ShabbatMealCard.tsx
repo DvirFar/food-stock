@@ -285,20 +285,15 @@ export const ShabbatMealCard = ({
                       key={recipe.id}
                       type="button"
                       className={cn(
-                        'flex w-full items-center justify-between px-3 py-2 text-xs hover:bg-accent hover:text-accent-foreground transition-colors',
+                        'flex w-full items-center justify-start px-3 py-2 text-right text-xs hover:bg-accent hover:text-accent-foreground transition-colors',
                         selectedRecipeId === recipe.id && 'bg-accent/50'
                       )}
                       onClick={() => handleRecipeSelect(recipe)}
                     >
-                      <span className="flex items-center gap-2">
-                        {selectedRecipeId === recipe.id && <Check className="h-3 w-3" />}
-                        <span>{recipe.name}</span>
+                      <span className="flex min-w-0 flex-1 items-center gap-2">
+                        {selectedRecipeId === recipe.id && <Check className="h-3 w-3 shrink-0" />}
+                        <span className="truncate text-right">{recipe.name}</span>
                       </span>
-                      {recipe.tags.length > 0 && (
-                        <span className="text-xs text-muted-foreground truncate max-w-[50%]">
-                          {recipe.tags.join(', ')}
-                        </span>
-                      )}
                     </button>
                   ))}
                 </div>
