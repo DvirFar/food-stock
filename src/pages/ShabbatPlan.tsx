@@ -67,6 +67,7 @@ const ShabbatPlan = () => {
   }, []);
 
   useEffect(() => { loadData(currentFriday); }, [currentFriday, loadData]);
+  useEffect(() => { setAssignmentDrafts({}); }, [currentFriday]);
   useEffect(() => { return () => { Object.values(dishTimers).forEach(clearTimeout); }; }, [dishTimers]);
 
   // "סעודה שלישית" is a single flat list — make sure it always has one container section
@@ -82,7 +83,6 @@ const ShabbatPlan = () => {
     const d = new Date(currentFriday + 'T00:00:00');
     d.setDate(d.getDate() + direction * 7);
     setCurrentFriday(shabbatPlanService.getWeekFriday(d));
-    setAssignmentDrafts({});
   };
 
   const handleAddSection = async (slot: string, name: string, sortOrder: number) => {

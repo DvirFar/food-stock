@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { previewShabbatRecipeAssignments, getShabbatRecipeIdentity, getSharedShabbatRecipeIds } from './shabbatRecipeSync';
 import type { ShabbatPlanSection } from '@/services/shabbatPlanService';
 
