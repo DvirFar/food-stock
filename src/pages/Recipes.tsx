@@ -158,21 +158,22 @@ const Recipes = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
           <h1 className="text-3xl font-bold tracking-tight">מתכונים</h1>
           <p className="text-muted-foreground">
             גלה מתכונים שתוכל להכין עם המרכיבים שלך
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center border rounded-md">
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
+          <div className="flex shrink-0 items-center border rounded-md">
             <Button
               variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
               size="icon"
               className="h-9 w-9 rounded-none rounded-s-md"
+              aria-label="תצוגת כרטיסים"
               onClick={() => setViewMode('grid')}
             >
               <LayoutGrid className="h-4 w-4" />
@@ -181,6 +182,7 @@ const Recipes = () => {
               variant={viewMode === 'list' ? 'secondary' : 'ghost'}
               size="icon"
               className="h-9 w-9 rounded-none rounded-e-md"
+              aria-label="תצוגת רשימה"
               onClick={() => setViewMode('list')}
             >
               <List className="h-4 w-4" />
