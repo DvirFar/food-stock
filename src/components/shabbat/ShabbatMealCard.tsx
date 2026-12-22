@@ -271,7 +271,7 @@ export const ShabbatMealCard = ({
         />
         {recipeDropdownOpen && (
           <div className="absolute z-50 mt-1 w-full rounded-md border bg-popover shadow-lg">
-            <ScrollArea className="max-h-48">
+            <ScrollArea dir="rtl" className="max-h-48">
               {filteredRecipes.length === 0 ? (
                 <div className="p-3 text-xs text-muted-foreground text-center">
                   {recipeSearch.trim()
