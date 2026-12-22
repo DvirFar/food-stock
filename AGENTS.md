@@ -4,3 +4,6 @@
 
 ## Shabbat recipe assignments
 - Keep unsaved assignee drafts in the planner, keyed by the shared dish identity, and project them onto every meal; commit on blur/Enter so typing synchronizes instantly without a request per keystroke.
+
+## Cloud schema changes
+- Apply new schema changes through the Lovable migration tool and keep its generated Drizzle history unchanged so deployed schema and migration tracking stay aligned.

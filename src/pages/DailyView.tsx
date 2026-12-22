@@ -60,7 +60,7 @@ const DailyView = () => {
           weeklyPlanService.getNotes(plan.id),
         ]);
         const noteFor = (t: 'lunch' | 'dinner' | 'general') =>
-          notes.filter(n => n.day_of_week === dayOfWeek && n.note_type === t).map(n => n.content.trim()).filter(Boolean).join('\n');
+          notes.find(n => n.day_of_week === dayOfWeek && n.note_type === t)?.content.trim() || '';
         setDayNotes({ lunch: noteFor('lunch'), dinner: noteFor('dinner'), general: noteFor('general') });
         const resolve = (mt: 'lunch' | 'dinner') =>
           slotRecipes

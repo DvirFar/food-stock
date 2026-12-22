@@ -23,6 +23,7 @@ export type Database = {
           sort_order: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -50,6 +51,7 @@ export type Database = {
           sort_order: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -77,6 +79,7 @@ export type Database = {
           servings_override: number | null
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -125,6 +128,7 @@ export type Database = {
           name: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -158,6 +162,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -187,6 +192,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date: string
@@ -218,6 +224,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -244,6 +251,7 @@ export type Database = {
           sort_order: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -276,6 +284,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -315,7 +324,7 @@ export type Database = {
           description: string | null
           id: string
           image_url: string | null
-          ingredients: Json
+          ingredients: NonNullable<Json>
           instructions: string[]
           is_public: boolean | null
           name: string
@@ -325,13 +334,14 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           cook_time?: number | null
           created_at?: string
           description?: string | null
           id?: string
           image_url?: string | null
-          ingredients?: Json
+          ingredients?: NonNullable<Json>
           instructions?: string[]
           is_public?: boolean | null
           name: string
@@ -347,7 +357,7 @@ export type Database = {
           description?: string | null
           id?: string
           image_url?: string | null
-          ingredients?: Json
+          ingredients?: NonNullable<Json>
           instructions?: string[]
           is_public?: boolean | null
           name?: string
@@ -369,6 +379,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -421,6 +432,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -451,6 +463,7 @@ export type Database = {
           sink: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -490,6 +503,7 @@ export type Database = {
           recipe_id: string | null
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string
           created_at?: string
@@ -543,6 +557,7 @@ export type Database = {
           slot: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -579,6 +594,7 @@ export type Database = {
           user_id: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           friday_meal_id?: string | null
@@ -625,6 +641,7 @@ export type Database = {
           section_id: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string
           created_at?: string
@@ -681,6 +698,7 @@ export type Database = {
           unit: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           added_at?: string
           category?: string | null
@@ -721,6 +739,7 @@ export type Database = {
           user_id: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -748,6 +767,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -787,6 +807,7 @@ export type Database = {
           meal_type: string
           plan_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day_of_week: number
@@ -830,6 +851,7 @@ export type Database = {
           recipe_id: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day_of_week: number
@@ -891,6 +913,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           cook_time?: number | null
           created_at?: string | null

@@ -15,6 +15,7 @@ import { SlotPreviewDialog } from '@/components/SlotPreviewDialog';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { toast } from 'sonner';
+import { createDebouncedNotes } from '@/lib/debouncedNotes';
 
 
 const DAYS_HE = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי'];
@@ -32,7 +33,8 @@ const WeeklyMealPlan = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [pendingNotes, setPendingNotes] = useState<Record<string, string>>({});
-  const [noteTimers, setNoteTimers] = useState<Record<string, ReturnType<typeof setTimeout>>>({});
+  const noteSaver = useRef<ReturnType<typeof createDebouncedNotes>>();
+  if (!noteSaver.current) noteSaver.current = createDebouncedNotes(() => toast.error('שגיאה בשמירת הערה'));
 
   // Adding recipe state
   const [addingFor, setAddingFor] = useState<{ day: number; mealType: 'lunch' | 'dinner' } | null>(null);
@@ -74,7 +76,7 @@ const WeeklyMealPlan = () => {
   }, []);
 
   useEffect(() => { loadWeek(currentWeekStart); }, [currentWeekStart, loadWeek]);
-  useEffect(() => { return () => { Object.values(noteTimers).forEach(clearTimeout); }; }, [noteTimers]);
+  useEffect(() => () => noteSaver.current.flush(), [currentWeekStart]);
 
   const navigateWeek = (direction: number) => {
     const d = new Date(currentWeekStart + 'T00:00:00');
@@ -99,14 +101,10 @@ const WeeklyMealPlan = () => {
   };
 
   const handleNoteChange = (day: number, noteType: 'lunch' | 'dinner' | 'general', value: string) => {
+    if (!planId) return;
     const key = `${day}-${noteType}`;
     setPendingNotes(prev => ({ ...prev, [key]: value }));
-    if (noteTimers[key]) clearTimeout(noteTimers[key]);
-    const timer = setTimeout(async () => {
-      if (!planId) return;
-      try { await weeklyPlanService.upsertNote(planId, day, noteType, value); } catch { toast.error('שגיאה בשמירת הערה'); }
-    }, 800);
-    setNoteTimers(prev => ({ ...prev, [key]: timer }));
+    noteSaver.current.schedule(`${planId}:${key}`, () => weeklyPlanService.upsertNote(planId, day, noteType, value));
   };
 
   const handleAddRecipe = async (day: number, mealType: 'lunch' | 'dinner') => {
@@ -221,8 +219,10 @@ const WeeklyMealPlan = () => {
                 </div>
                 <Textarea
                   placeholder="הערות ליום..."
+                  aria-label={`יום ${dayName} - הערות ליום`}
                   value={getNoteContent(dayIndex, 'general')}
                   onChange={(e) => handleNoteChange(dayIndex, 'general', e.target.value)}
+                  onBlur={() => noteSaver.current.flush()}
                   rows={2}
                   className="resize-none text-xs"
                 />
@@ -284,8 +284,10 @@ const WeeklyMealPlan = () => {
                     {/* Note */}
                     <Textarea
                       placeholder={`הערות ל${label}...`}
+                      aria-label={`יום ${dayName} - הערות ל${label}`}
                       value={getNoteContent(dayIndex, key)}
                       onChange={(e) => handleNoteChange(dayIndex, key, e.target.value)}
+                      onBlur={() => noteSaver.current.flush()}
                       rows={1}
                       className="resize-none text-xs"
                     />

@@ -1,0 +1,1 @@
+ALTER TABLE public.weekly_plan_day_notes ADD CONSTRAINT weekly_plan_day_notes_plan_day_type_key UNIQUE (plan_id, day_of_week, note_type);

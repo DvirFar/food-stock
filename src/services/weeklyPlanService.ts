@@ -39,6 +39,8 @@ export interface WeeklyPlanDayNote {
 }
 
 class WeeklyPlanService {
+  private noteWrites = new Map<string, Promise<void>>();
+
   getWeekStart(date: Date = new Date()): string {
     const d = new Date(date);
     d.setDate(d.getDate() - d.getDay());
@@ -68,33 +70,39 @@ class WeeklyPlanService {
   }
 
   async getNotes(planId: string): Promise<WeeklyPlanDayNote[]> {
+    // A page opened just after leaving the planner must wait for its flushed saves.
+    await Promise.all([...this.noteWrites.entries()]
+      .filter(([key]) => key.startsWith(`${planId}:`)).map(([, write]) => write));
     const { data, error } = await supabase
       .from('weekly_plan_day_notes')
       .select('*')
       .eq('plan_id', planId)
-      .order('sort_order');
+      .order('updated_at', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false });
     if (error) throw error;
     return (data || []) as WeeklyPlanDayNote[];
   }
 
   async upsertNote(planId: string, dayOfWeek: number, noteType: 'lunch' | 'dinner' | 'general', content: string): Promise<void> {
-    const { data: existing } = await supabase
-      .from('weekly_plan_day_notes')
-      .select('id')
-      .eq('plan_id', planId)
-      .eq('day_of_week', dayOfWeek)
-      .eq('note_type', noteType)
-      .maybeSingle();
-
-    if (existing) {
-      await supabase.from('weekly_plan_day_notes').update({ content, updated_at: new Date().toISOString() } as any).eq('id', existing.id);
-    } else {
-      await supabase.from('weekly_plan_day_notes').insert({
+    const key = `${planId}:${dayOfWeek}:${noteType}`;
+    // Serialize edits of one note so a slow earlier request cannot overwrite a newer one.
+    const previous = this.noteWrites.get(key);
+    const write = (previous ? previous.catch(() => {}) : Promise.resolve()).then(async () => {
+      const { error } = await supabase.from('weekly_plan_day_notes').upsert({
         plan_id: planId,
         day_of_week: dayOfWeek,
         note_type: noteType,
         content,
-      } as any);
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'plan_id,day_of_week,note_type' });
+      if (error) throw error;
+    });
+    this.noteWrites.set(key, write);
+    try {
+      await write;
+    } finally {
+      if (this.noteWrites.get(key) === write) this.noteWrites.delete(key);
     }
   }
 
